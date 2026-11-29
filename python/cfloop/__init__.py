@@ -1,6 +1,4 @@
-"""An asyncio event loop on macOS's CFRunLoop: a stock `SelectorEventLoop` whose selector pumps
-Carbon events during every idle wait, so coroutines, Carbon events, and main-queue work all
-share the main thread. See DEV.md for why dispatch must be manual."""
+"""An asyncio event loop on macOS's CFRunLoop: a stock `SelectorEventLoop` whose selector pumps Carbon events during every idle wait, so coroutines, Carbon events, and main-queue work all share the main thread. See DEV.md for why dispatch must be manual."""
 import asyncio, selectors, threading
 
 from . import _core
@@ -10,11 +8,7 @@ __all__ = ["__version__", "new_event_loop", "run", "call_later", "post_wake", "p
 
 
 class _CarbonSelector(selectors.KqueueSelector):
-    """A KqueueSelector whose blocking wait is the Carbon pump. An `FdWatch` on the kqueue's own
-    fd posts a wake event when any registered fd turns ready, so the pump pops for fd traffic,
-    Carbon events, and wake posts alike; readiness is then collected without blocking. The watch
-    is level-triggered with no arming state (see DEV.md), so a missed wake self-heals on the
-    next wait."""
+    """A KqueueSelector whose blocking wait is the Carbon pump. An `FdWatch` on the kqueue's own fd posts a wake event when any registered fd turns ready, so the pump pops for fd traffic, Carbon events, and wake posts alike; readiness is then collected without blocking. The watch is level-triggered with no arming state (see DEV.md), so a missed wake self-heals on the next wait."""
     def __init__(self):
         super().__init__()
         self._watch = _core.FdWatch(self._selector.fileno())

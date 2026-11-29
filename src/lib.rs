@@ -18,9 +18,7 @@ unsafe extern "C" {
     fn GetMainEventQueue() -> *mut c_void;
 }
 
-/// Pump Carbon events by hand for up to `timeout` seconds: wait for one event, dispatch it,
-/// then drain the rest of the queue without waiting. Returns the count dispatched. The receive
-/// blocks in the run loop, so main-loop timers and sources also fire during a pump.
+/// Pump Carbon events by hand for up to `timeout` seconds: wait for one event, dispatch it, then drain the rest of the queue without waiting. Returns the count dispatched. The receive blocks in the run loop, so main-loop timers and sources also fire during a pump.
 #[pyfunction]
 fn pump(py: Python, timeout: f64) -> u32 {
     py.detach(|| unsafe {
@@ -77,14 +75,11 @@ extern "C" fn timer_fired(_timer: CFRunLoopTimerRef, info: *mut c_void) {
     post_wake_inner(); // the callback may have scheduled asyncio work, so pop any pump in progress
 }
 
-/// Run Carbon's application event loop on the calling thread until `quit_app`. Call on the
-/// main thread: Carbon events and main-queue work only dispatch there. The asyncio arrangement
-/// (`cfloop.run`) does not use this; it is for callers who want Carbon to own the thread.
+/// Run Carbon's application event loop on the calling thread until `quit_app`. Call on the main thread: Carbon events and main-queue work only dispatch there. The asyncio arrangement (`cfloop.run`) does not use this; it is for callers who want Carbon to own the thread.
 #[pyfunction]
 fn run_app(py: Python) { py.detach(|| unsafe { RunApplicationEventLoop() }); }
 
-/// Quit `run_app`. Cross-thread this is a silent no-op (the quit event must post from the
-/// loop's own thread), so call it from a callback the loop runs, e.g. via `call_later`.
+/// Quit `run_app`. Cross-thread this is a silent no-op (the quit event must post from the loop's own thread), so call it from a callback the loop runs, e.g. via `call_later`.
 #[pyfunction]
 fn quit_app() { unsafe { QuitApplicationEventLoop() } }
 
@@ -112,18 +107,14 @@ fn post_wake_inner() {
     }
 }
 
-/// Post a no-op Carbon event, popping a `pump` in progress. The wake for anything that
-/// schedules asyncio work from inside the pump without being a Carbon event itself.
+/// Post a no-op Carbon event, popping a `pump` in progress. The wake for anything that schedules asyncio work from inside the pump without being a Carbon event itself.
 #[pyfunction]
 fn post_wake() { post_wake_inner() }
 
 extern "C" fn fd_readable(_s: *mut c_void, _cbtype: u64, _addr: *const c_void, _data: *const c_void, _info: *mut c_void) { post_wake_inner() }
 
-/// Watches an fd via a CFSocket source on the main run loop: when it turns readable during a
-/// `pump`, a wake event pops the pump so the selector can collect. CFSocket read callbacks
-/// auto-re-enable and fire on level (probed in DEV.md), so there is no arming state to lose:
-/// a missed wake regenerates on the next wait while the fd stays readable. Its predecessor,
-/// the one-shot CFFileDescriptor, wedged permanently under cross-thread load.
+/// Watches an fd via a CFSocket source on the main run loop: when it turns readable during a `pump`, a wake event pops the pump so the selector can collect. CFSocket read callbacks auto-re-enable and fire on level (probed in DEV.md), so there is no arming state to lose:
+/// a missed wake regenerates on the next wait while the fd stays readable. Its predecessor, the one-shot CFFileDescriptor, wedged permanently under cross-thread load.
 #[pyclass(unsendable)]
 struct FdWatch { sock: *mut c_void, source: *mut c_void }
 

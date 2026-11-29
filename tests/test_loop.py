@@ -1,7 +1,4 @@
-"""The gating probe for the whole design: a Rust-created CFRunLoopTimer fires a Python
-callable inside Carbon's RunApplicationEventLoop on the main thread, and the callback can
-quit the loop from the loop's own thread. Green here means asyncio-on-CFRunLoop is buildable
-(the pyobjc rehearsal of the same facts is macmage's DEV.md 1.13)."""
+"""The gating probe for the whole design: a Rust-created CFRunLoopTimer fires a Python callable inside Carbon's RunApplicationEventLoop on the main thread, and the callback can quit the loop from the loop's own thread. Green here means asyncio-on-CFRunLoop is buildable (the pyobjc rehearsal of the same facts is macmage's DEV.md 1.13)."""
 import sys, threading, time
 
 import pytest

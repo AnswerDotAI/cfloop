@@ -1,7 +1,4 @@
-"""The loop contract, exercised through the public two-function API: a stock asyncio
-SelectorEventLoop whose selector pumps Carbon during every idle wait. Each test pins one
-inherited behavior that the custom selector must not break: timers, cross-thread wakeups,
-subprocesses, and CF-timer interop (callbacks that fire *inside* the pump)."""
+"""The loop contract, exercised through the public two-function API: a stock asyncio SelectorEventLoop whose selector pumps Carbon during every idle wait. Each test pins one inherited behavior that the custom selector must not break: timers, cross-thread wakeups, subprocesses, and CF-timer interop (callbacks that fire *inside* the pump)."""
 import asyncio, sys, threading, time
 
 import pytest
