@@ -5,11 +5,13 @@ d = { 'settings': { 'branch': 'main',
                 'git_url': 'https://github.com/AnswerDotAI/cfloop',
                 'doc_host': 'https://AnswerDotAI.github.io',
                 'doc_baseurl': '/cfloop'},
-  'syms': { 'cfloop': { 'cfloop': ('docs/api/cfloop.html', 'python/cfloop/__init__.py'),
-                        'cfloop.run': ('docs/api/cfloop.html#run', 'python/cfloop/__init__.py'),
-                        'cfloop.new_event_loop': ('docs/api/cfloop.html#new_event_loop', 'python/cfloop/__init__.py'),
-                        'cfloop.pump': ('docs/api/cfloop.html#pump', 'python/cfloop/__init__.py'),
-                        'cfloop.post_wake': ('docs/api/cfloop.html#post_wake', 'python/cfloop/__init__.py'),
-                        'cfloop.call_later': ('docs/api/cfloop.html#call_later', 'python/cfloop/__init__.py'),
-                        'cfloop.run_app': ('docs/api/cfloop.html#run_app', 'python/cfloop/__init__.py'),
-                        'cfloop.quit_app': ('docs/api/cfloop.html#quit_app', 'python/cfloop/__init__.py')}}}
+  'syms': { 'cfloop': { 'cfloop': ('api/cfloop.html', 'python/cfloop/__init__.py'),
+                        'cfloop.run': ('api/cfloop.html#run', 'python/cfloop/__init__.py'),
+                        'cfloop.new_event_loop': ('api/cfloop.html#new_event_loop', 'python/cfloop/__init__.py'),
+                        'cfloop.pump': ('api/cfloop.html#pump', 'python/cfloop/__init__.py'),
+                        'cfloop.post_wake': ('api/cfloop.html#post_wake', 'python/cfloop/__init__.py'),
+                        'cfloop.call_later': ('api/cfloop.html#call_later', 'python/cfloop/__init__.py'),
+                        'cfloop.run_app': ('api/cfloop.html#run_app', 'python/cfloop/__init__.py'),
+                        'cfloop.quit_app': ('api/cfloop.html#quit_app', 'python/cfloop/__init__.py')}}}
+
+docs = {'API': ['cfloop']}

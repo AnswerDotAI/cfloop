@@ -26,7 +26,7 @@ Issues = "https://github.com/AnswerDotAI/cfloop/issues"
 
 Documentation = "https://AnswerDotAI.github.io/cfloop/"
 
-[project.entry-points.nbdev]
+[project.entry-points.fastship]
 cfloop = "cfloop._modidx:d"
 [tool.maturin]
 python-source = "python"
