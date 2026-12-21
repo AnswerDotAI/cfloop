@@ -18,11 +18,16 @@ def test_sleep_is_prompt():
     assert 0.09 < dt < 1
 
 
-def test_threadsafe_wake():
-    "call_soon_threadsafe from a foreign thread wakes the pump promptly via the self-pipe"
+def _thread_timer(delay, cb):
+    threading.Timer(delay, asyncio.get_running_loop().call_soon_threadsafe, (cb,)).start()
+
+
+@pytest.mark.parametrize('schedule', [_thread_timer, cfloop.call_later])
+def test_wake(schedule):
+    "Both a foreign thread via the self-pipe and a CF timer inside the pump must wake the selector promptly."
     async def main():
-        loop, ev = asyncio.get_running_loop(), asyncio.Event()
-        threading.Timer(0.05, lambda: loop.call_soon_threadsafe(ev.set)).start()
+        ev = asyncio.Event()
+        schedule(0.05, ev.set)
         t0 = time.monotonic()
         await asyncio.wait_for(ev.wait(), 5)
         return time.monotonic() - t0
@@ -36,17 +41,6 @@ def test_subprocess():
         out, _ = await p.communicate()
         return out
     assert cfloop.run(main()) == b'hi\n'
-
-
-def test_cf_timer_interop():
-    "A CF timer fires inside the pump, on the loop thread, and wakes the selector by itself"
-    async def main():
-        ev = asyncio.Event()
-        cfloop.call_later(0.05, ev.set)
-        t0 = time.monotonic()
-        await asyncio.wait_for(ev.wait(), 5)
-        return time.monotonic() - t0
-    assert cfloop.run(main()) < 1
 
 
 def test_loop_factory_form():
