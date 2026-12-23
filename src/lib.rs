@@ -72,7 +72,7 @@ extern "C" fn timer_fired(_timer: CFRunLoopTimerRef, info: *mut c_void) {
         if let Err(e) = cb.call0(py) { e.print(py); }
         drop(cb);
     });
-    post_wake_inner(); // the callback may have scheduled asyncio work, so pop any pump in progress
+    post_wake(); // the callback may have scheduled asyncio work, so pop any pump in progress
 }
 
 /// Run Carbon's application event loop on the calling thread until `quit_app`. Call on the main thread: Carbon events and main-queue work only dispatch there. The asyncio arrangement (`cfloop.run`) does not use this; it is for callers who want Carbon to own the thread.
@@ -97,7 +97,9 @@ fn call_later(delay: f64, callback: Py<PyAny>) {
 
 const WAKE_CLASS: u32 = 0x63666c70; // 'cflp'
 
-fn post_wake_inner() {
+/// Post a no-op Carbon event, popping a `pump` in progress. The wake for anything that schedules asyncio work from inside the pump without being a Carbon event itself.
+#[pyfunction]
+fn post_wake() {
     unsafe {
         let mut evt: EventRef = std::ptr::null_mut();
         if CreateEvent(std::ptr::null(), WAKE_CLASS, 0, 0.0, 0, &mut evt) == 0 {
@@ -107,11 +109,7 @@ fn post_wake_inner() {
     }
 }
 
-/// Post a no-op Carbon event, popping a `pump` in progress. The wake for anything that schedules asyncio work from inside the pump without being a Carbon event itself.
-#[pyfunction]
-fn post_wake() { post_wake_inner() }
-
-extern "C" fn fd_readable(_s: *mut c_void, _cbtype: u64, _addr: *const c_void, _data: *const c_void, _info: *mut c_void) { post_wake_inner() }
+extern "C" fn fd_readable(_s: *mut c_void, _cbtype: u64, _addr: *const c_void, _data: *const c_void, _info: *mut c_void) { post_wake() }
 
 /// Watches an fd via a CFSocket source on the main run loop: when it turns readable during a `pump`, a wake event pops the pump so the selector can collect. CFSocket read callbacks auto-re-enable and fire on level (probed in DEV.md), so there is no arming state to lose:
 /// a missed wake regenerates on the next wait while the fd stays readable. Its predecessor, the one-shot CFFileDescriptor, wedged permanently under cross-thread load.
@@ -140,13 +138,7 @@ impl FdWatch {
 }
 
 #[pymodule]
-fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add_function(wrap_pyfunction!(run_app, m)?)?;
-    m.add_function(wrap_pyfunction!(pump, m)?)?;
-    m.add_function(wrap_pyfunction!(quit_app, m)?)?;
-    m.add_function(wrap_pyfunction!(call_later, m)?)?;
-    m.add_function(wrap_pyfunction!(post_wake, m)?)?;
-    m.add_class::<FdWatch>()?;
-    m.add("__version__", env!("CARGO_PKG_VERSION"))?;
-    Ok(())
+mod _core {
+    #[pymodule_export] use super::{FdWatch, call_later, post_wake, pump, quit_app, run_app};
+    #[allow(non_upper_case_globals)] #[pymodule_export] const __version__: &str = env!("CARGO_PKG_VERSION");
 }
