@@ -59,11 +59,8 @@ class _CarbonSelector(selectors.KqueueSelector):
 
     def select(self, timeout=None):
         ready = super().select(0)
-        if ready or timeout == 0: _core.pump(0.0)  # never starve Carbon under fd load
-        else:
-            _core.pump(-1.0 if timeout is None else timeout)  # kEventDurationForever is -1
-            ready = super().select(0)
-        return ready
+        _core.pump(0.0 if ready else timeout)  # never starve Carbon under fd load
+        return ready or super().select(0)
 
     def close(self):
         self._watch.invalidate()

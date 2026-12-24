@@ -18,12 +18,12 @@ unsafe extern "C" {
     fn GetMainEventQueue() -> *mut c_void;
 }
 
-/// Pump Carbon events by hand for up to `timeout` seconds: wait for one event, dispatch it, then drain the rest of the queue without waiting. Returns the count dispatched. The receive blocks in the run loop, so main-loop timers and sources also fire during a pump.
+/// Pump Carbon events by hand for up to `timeout` seconds, or until an event arrives if it is `None`: wait for one event, dispatch it, then drain the rest of the queue without waiting. Returns the count dispatched. The receive blocks in the run loop, so main-loop timers and sources also fire during a pump.
 #[pyfunction]
-fn pump(py: Python, timeout: f64) -> u32 {
+fn pump(py: Python, timeout: Option<f64>) -> u32 {
     py.detach(|| unsafe {
         let target = GetEventDispatcherTarget();
-        let (mut n, mut wait) = (0, timeout);
+        let (mut n, mut wait) = (0, timeout.unwrap_or(-1.0)); // kEventDurationForever
         let mut evt: EventRef = std::ptr::null_mut();
         while ReceiveNextEvent(0, std::ptr::null(), wait, 1, &mut evt) == 0 {
             SendEventToEventTarget(evt, target);
