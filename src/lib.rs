@@ -67,10 +67,9 @@ unsafe extern "C" {
 }
 
 extern "C" fn timer_fired(_timer: CFRunLoopTimerRef, info: *mut c_void) {
-    let cb = unsafe { Box::from_raw(info as *mut Py<PyAny>) };
     Python::attach(|py| {
-        if let Err(e) = cb.call0(py) { e.print(py); }
-        drop(cb);
+        let cb = unsafe { Bound::<PyAny>::from_owned_ptr(py, info.cast()) };
+        if let Err(e) = cb.call0() { e.print(py); }
     });
     post_wake(); // the callback may have scheduled asyncio work, so pop any pump in progress
 }
@@ -86,8 +85,7 @@ fn quit_app() { unsafe { QuitApplicationEventLoop() } }
 /// Fire `callback` once on the main run loop, `delay` seconds from now, in common modes.
 #[pyfunction]
 fn call_later(delay: f64, callback: Py<PyAny>) {
-    let info = Box::into_raw(Box::new(callback)) as *mut c_void;
-    let mut ctx = CFRunLoopTimerContext { version: 0, info, retain: None, release: None, copy_description: None };
+    let mut ctx = CFRunLoopTimerContext { version: 0, info: callback.into_ptr().cast(), retain: None, release: None, copy_description: None };
     unsafe {
         let t = CFRunLoopTimerCreate(std::ptr::null(), CFAbsoluteTimeGetCurrent() + delay, 0.0, 0, 0, timer_fired, &mut ctx);
         CFRunLoopAddTimer(CFRunLoopGetMain(), t, kCFRunLoopCommonModes);
