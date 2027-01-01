@@ -22,7 +22,6 @@ The substrate is a small `pyo3` module:
 - `FdWatch`: a `CFSocket` source that wakes the pump when a registered file descriptor becomes ready
 - `post_wake`: post a no-op Carbon event from any thread, to break the pump out of its wait
 - `call_later`: a `CFRunLoopTimer` that calls back into Python
-- `run_app`/`quit_app`: for callers who want Carbon's own `RunApplicationEventLoop` to own the thread instead
 
 ## Development
 
