@@ -10,8 +10,6 @@ d = { 'settings': { 'branch': 'main',
                         'cfloop.new_event_loop': ('api/cfloop.html#new_event_loop', 'python/cfloop/__init__.py'),
                         'cfloop.pump': ('api/cfloop.html#pump', 'python/cfloop/__init__.py'),
                         'cfloop.post_wake': ('api/cfloop.html#post_wake', 'python/cfloop/__init__.py'),
-                        'cfloop.call_later': ('api/cfloop.html#call_later', 'python/cfloop/__init__.py'),
-                        'cfloop.run_app': ('api/cfloop.html#run_app', 'python/cfloop/__init__.py'),
-                        'cfloop.quit_app': ('api/cfloop.html#quit_app', 'python/cfloop/__init__.py')}}}
+                        'cfloop.call_later': ('api/cfloop.html#call_later', 'python/cfloop/__init__.py')}}}
 
 docs = {'API': ['cfloop']}

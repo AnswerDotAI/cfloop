@@ -68,3 +68,24 @@ def test_wake_storm():
         return n[0], alive
     n, alive = cfloop.run(main())
     assert n == 6000 and alive == [1], (n, alive)
+
+
+def test_pump_and_fdwatch_edge_cases():
+    "Non-positive/NaN timeouts poll instead of hanging; FdWatch validates fds and cleans up idempotently on close or GC."
+    import gc
+    for bad in (-1.0, float('nan')):
+        t0 = time.monotonic()
+        cfloop.pump(bad)
+        assert time.monotonic() - t0 < 0.5
+    loop = cfloop.new_event_loop()
+    sel = loop._selector
+    t0 = time.monotonic()
+    sel.select(-1.0)
+    assert time.monotonic() - t0 < 0.5
+    loop.close()
+    sel.close()
+    sel.close()
+    with pytest.raises(OSError): cfloop._core.FdWatch(-1)
+    sel = cfloop._CarbonSelector()
+    del sel
+    gc.collect()

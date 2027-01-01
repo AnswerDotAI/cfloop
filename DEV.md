@@ -28,7 +28,7 @@ The design goal is a stock `asyncio.SelectorEventLoop` whose custom selector pum
 - Entering `RunApplicationEventLoop` once, quitting, then `RunCurrentEventLoop` slices: NOT delivered. It is not one-time initialization; dispatch itself is the missing piece.
 - Manual dispatch, `ReceiveNextEvent` + `SendEventToEventTarget(GetEventDispatcherTarget())` + `ReleaseEvent` (the classic Carbon manual loop, now `pump()` here): DELIVERED, press and release both, first try.
 
-So `pump(timeout)` is the selector's core: it blocks in the run loop (so CF timers, sources, and main-queue work fire during it), wakes on Carbon events, and dispatches them by hand. `RunApplicationEventLoop`/`quit` stay exported for callers who want Carbon to own the thread instead (macmage's current `run_loop` arrangement, whose facts live in macmage DEV.md 1.13).
+So `pump(timeout)` is the selector's core: it blocks in the run loop (so CF timers, sources, and main-queue work fire during it), wakes on Carbon events, and dispatches them by hand.
 
 The pyobjc rehearsals of the related run-loop facts (cross-thread quit is a silent no-op; `CFRunLoopPerformBlock` + `CFRunLoopWakeUp` is the cross-thread scheduling trampoline; F-keys silently eat synthetic presses in tests, use punctuation combos) are in macmage's DEV.md.
 

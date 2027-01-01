@@ -7,8 +7,6 @@ type EventTargetRef = *mut c_void;
 
 #[link(name = "Carbon", kind = "framework")]
 unsafe extern "C" {
-    fn RunApplicationEventLoop();
-    fn QuitApplicationEventLoop();
     fn GetEventDispatcherTarget() -> EventTargetRef;
     fn ReceiveNextEvent(num_types: u64, list: *const c_void, timeout: f64, pull_event: u8, out_event: *mut EventRef) -> i32;
     fn SendEventToEventTarget(event: EventRef, target: EventTargetRef) -> i32;
@@ -23,7 +21,7 @@ unsafe extern "C" {
 fn pump(py: Python, timeout: Option<f64>) -> u32 {
     py.detach(|| unsafe {
         let target = GetEventDispatcherTarget();
-        let (mut n, mut wait) = (0, timeout.unwrap_or(-1.0)); // kEventDurationForever
+        let (mut n, mut wait) = (0, timeout.map_or(-1.0, |t| if t > 0.0 { t } else { 0.0 })); // None => kEventDurationForever; <=0/NaN => poll
         let mut evt: EventRef = std::ptr::null_mut();
         while ReceiveNextEvent(0, std::ptr::null(), wait, 1, &mut evt) == 0 {
             SendEventToEventTarget(evt, target);
@@ -74,14 +72,6 @@ extern "C" fn timer_fired(_timer: CFRunLoopTimerRef, info: *mut c_void) {
     post_wake(); // the callback may have scheduled asyncio work, so pop any pump in progress
 }
 
-/// Run Carbon's application event loop on the calling thread until `quit_app`. Call on the main thread: Carbon events and main-queue work only dispatch there. The asyncio arrangement (`cfloop.run`) does not use this; it is for callers who want Carbon to own the thread.
-#[pyfunction]
-fn run_app(py: Python) { py.detach(|| unsafe { RunApplicationEventLoop() }); }
-
-/// Quit `run_app`. Cross-thread this is a silent no-op (the quit event must post from the loop's own thread), so call it from a callback the loop runs, e.g. via `call_later`.
-#[pyfunction]
-fn quit_app() { unsafe { QuitApplicationEventLoop() } }
-
 /// Fire `callback` once on the main run loop, `delay` seconds from now, in common modes.
 #[pyfunction]
 fn call_later(delay: f64, callback: Py<PyAny>) {
@@ -112,31 +102,41 @@ extern "C" fn fd_readable(_s: *mut c_void, _cbtype: u64, _addr: *const c_void, _
 /// Watches an fd via a CFSocket source on the main run loop: when it turns readable during a `pump`, a wake event pops the pump so the selector can collect. CFSocket read callbacks auto-re-enable and fire on level (probed in DEV.md), so there is no arming state to lose:
 /// a missed wake regenerates on the next wait while the fd stays readable. Its predecessor, the one-shot CFFileDescriptor, wedged permanently under cross-thread load.
 #[pyclass(unsendable)]
-struct FdWatch { sock: *mut c_void, source: *mut c_void }
+struct FdWatch(Option<(*mut c_void, *mut c_void)>);
 
 #[pymethods]
 impl FdWatch {
     #[new]
-    fn new(fd: i32) -> Self {
+    fn new(fd: i32) -> PyResult<Self> {
         unsafe {
             let sock = CFSocketCreateWithNative(std::ptr::null(), fd, 1, fd_readable, std::ptr::null_mut()); // kCFSocketReadCallBack
+            if sock.is_null() { return Err(pyo3::exceptions::PyOSError::new_err(format!("CFSocketCreateWithNative failed for fd {fd}"))); }
             CFSocketSetSocketFlags(sock, CFSocketGetSocketFlags(sock) & !0x80); // the kqueue fd is the selector's to close, not CFSocket's
             let source = CFSocketCreateRunLoopSource(std::ptr::null(), sock, 0);
+            if source.is_null() {
+                CFSocketInvalidate(sock);
+                CFRelease(sock.cast());
+                return Err(pyo3::exceptions::PyOSError::new_err(format!("CFSocketCreateRunLoopSource failed for fd {fd}")));
+            }
             CFRunLoopAddSource(CFRunLoopGetMain(), source, kCFRunLoopCommonModes);
-            FdWatch { sock, source }
+            Ok(Self(Some((sock, source))))
         }
     }
-    fn invalidate(&self) {
-        unsafe {
-            CFSocketInvalidate(self.sock);
-            CFRelease(self.source as *const c_void);
-            CFRelease(self.sock as *const c_void);
+    fn invalidate(&mut self) {
+        if let Some((sock, source)) = self.0.take() {
+            unsafe {
+                CFSocketInvalidate(sock);
+                CFRelease(source.cast());
+                CFRelease(sock.cast());
+            }
         }
     }
 }
 
+impl Drop for FdWatch { fn drop(&mut self) { self.invalidate(); } }
+
 #[pymodule]
 mod _core {
-    #[pymodule_export] use super::{FdWatch, call_later, post_wake, pump, quit_app, run_app};
+    #[pymodule_export] use super::{FdWatch, call_later, post_wake, pump};
     #[allow(non_upper_case_globals)] #[pymodule_export] const __version__: &str = env!("CARGO_PKG_VERSION");
 }

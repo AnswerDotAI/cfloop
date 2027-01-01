@@ -19,7 +19,7 @@ import asyncio, selectors, threading
 from . import _core
 from ._core import __version__
 
-__all__ = ["__version__", "run", "new_event_loop", "pump", "post_wake", "call_later", "run_app", "quit_app"]
+__all__ = ["__version__", "run", "new_event_loop", "pump", "post_wake", "call_later"]
 
 
 """## Running asyncio on CFRunLoop
@@ -48,7 +48,7 @@ def new_event_loop() -> asyncio.SelectorEventLoop: # SelectorEventLoop backed by
 Low-level PyO3 bindings for callers integrating custom event loops or native macOS callbacks directly.
 """
 
-from ._core import pump, post_wake, call_later, run_app, quit_app
+from ._core import pump, post_wake, call_later
 
 
 class _CarbonSelector(selectors.KqueueSelector):
